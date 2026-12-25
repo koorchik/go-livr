@@ -139,10 +139,9 @@ func like(args ...interface{}) Validation {
 		if v, ok := args[0].(string); ok {
 			reg, err := regexp.Compile(flags + v)
 			if err != nil {
-				re = regexp.MustCompile(".*")
-			} else {
-				re = reg
+				schemaErrorf("Rule [like] got an invalid pattern: %v", err)
 			}
+			re = reg
 		}
 	}
 

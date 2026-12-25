@@ -7,7 +7,7 @@ import (
 )
 
 // Version is LIVR current semver
-const Version = "2.0.0"
+const Version = "2.5.0"
 
 // Dictionary - is dictionary alias.
 type Dictionary = map[string]interface{}
