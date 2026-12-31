@@ -3,7 +3,18 @@ package livr
 import (
 	"errors"
 	"strconv"
+	"strings"
 )
+
+// parseNumber - the number of a string. strconv.ParseFloat also reads "NaN", "Infinity" and "1_0",
+// which are not numbers in LIVR. NaN passes every comparison, so it would be inside any bounds.
+func parseNumber(s string) (float64, bool) {
+	f, err := strconv.ParseFloat(s, 64)
+	if err != nil || strings.Contains(s, "_") {
+		return 0, false
+	}
+	return number(f)
+}
 
 // decimal - check that validated value is decimal number.
 func decimal(args ...interface{}) Validation {
@@ -16,7 +27,7 @@ func decimal(args ...interface{}) Validation {
 		case float64:
 			return v, nil
 		case string:
-			if f, err := strconv.ParseFloat(v, 64); err == nil {
+			if f, ok := parseNumber(v); ok {
 				return f, nil
 			}
 			return nil, errors.New("NOT_DECIMAL")
@@ -41,7 +52,7 @@ func integer(args ...interface{}) Validation {
 			}
 			return v, nil
 		case string:
-			if f, err := strconv.ParseFloat(v, 64); err == nil {
+			if f, ok := parseNumber(v); ok {
 				if f != float64(int(f)) {
 					return nil, errors.New("NOT_INTEGER")
 				}
@@ -70,13 +81,16 @@ func maxNumber(args ...interface{}) Validation {
 
 		switch v := value.(type) {
 		case float64:
+			if _, ok := number(v); !ok {
+				return nil, errors.New("NOT_NUMBER")
+			}
 			if v > maxNumber {
 				return nil, errors.New("TOO_HIGH")
 			}
 
 			return v, nil
 		case string:
-			if f, err := strconv.ParseFloat(v, 64); err == nil {
+			if f, ok := parseNumber(v); ok {
 				if f > maxNumber {
 					return nil, errors.New("TOO_HIGH")
 				}
@@ -106,13 +120,16 @@ func minNumber(args ...interface{}) Validation {
 
 		switch v := value.(type) {
 		case float64:
+			if _, ok := number(v); !ok {
+				return nil, errors.New("NOT_NUMBER")
+			}
 			if v < minNumber {
 				return nil, errors.New("TOO_LOW")
 			}
 
 			return v, nil
 		case string:
-			if f, err := strconv.ParseFloat(v, 64); err == nil {
+			if f, ok := parseNumber(v); ok {
 				if f < minNumber {
 					return nil, errors.New("TOO_LOW")
 				}
@@ -145,6 +162,9 @@ func numberBetween(args ...interface{}) Validation {
 
 		switch v := value.(type) {
 		case float64:
+			if _, ok := number(v); !ok {
+				return nil, errors.New("NOT_NUMBER")
+			}
 			if v > maxNumber {
 				return nil, errors.New("TOO_HIGH")
 			}
@@ -154,7 +174,7 @@ func numberBetween(args ...interface{}) Validation {
 
 			return v, nil
 		case string:
-			if f, err := strconv.ParseFloat(v, 64); err == nil {
+			if f, ok := parseNumber(v); ok {
 				if f > maxNumber {
 					return nil, errors.New("TOO_HIGH")
 				}
@@ -185,7 +205,7 @@ func positiveInteger(args ...interface{}) Validation {
 			}
 			return v, nil
 		case string:
-			if f, err := strconv.ParseFloat(v, 64); err == nil {
+			if f, ok := parseNumber(v); ok {
 				if f > 0 {
 					return f, nil
 				}
@@ -211,7 +231,7 @@ func positiveDecimal(args ...interface{}) Validation {
 			}
 			return v, nil
 		case string:
-			if f, err := strconv.ParseFloat(v, 64); err == nil {
+			if f, ok := parseNumber(v); ok {
 				if f > 0 {
 					return f, nil
 				}

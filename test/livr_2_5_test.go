@@ -1,6 +1,7 @@
 package test
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -203,6 +204,39 @@ func TestUniqueKeyValues(t *testing.T) {
 		want := `{"errors":{"items":"FORMAT_ERROR"}}`
 		if got := validateJSON(rules, input); got != want {
 			t.Errorf("%s: got %s, want %s", toJSON(item), got, want)
+		}
+	}
+}
+
+func TestFiniteNumbers(t *testing.T) {
+	// NaN passes every comparison, so it must not reach the bounds.
+	bounds := []livr.Dictionary{
+		{"n": livr.Dictionary{"max_number": 10.0}},
+		{"n": livr.Dictionary{"min_number": 0.0}},
+		{"n": livr.Dictionary{"number_between": []interface{}{0.0, 10.0}}},
+	}
+	for _, rules := range bounds {
+		for _, value := range []interface{}{
+			math.NaN(), math.Inf(1), math.Inf(-1), "NaN", "nan", "inf", "Infinity", "-Infinity", "1e999", "1_0",
+		} {
+			want := `{"errors":{"n":"NOT_NUMBER"}}`
+			if got := validateJSON(rules, livr.Dictionary{"n": value}); got != want {
+				t.Errorf("%s: %v: got %s, want %s", toJSON(rules), value, got, want)
+			}
+		}
+	}
+
+	for rule, code := range map[string]string{
+		"integer":          "NOT_INTEGER",
+		"positive_integer": "NOT_POSITIVE_INTEGER",
+		"decimal":          "NOT_DECIMAL",
+		"positive_decimal": "NOT_POSITIVE_DECIMAL",
+	} {
+		for _, value := range []string{"NaN", "Infinity", "-Infinity", "1_0"} {
+			want := `{"errors":{"n":"` + code + `"}}`
+			if got := validateJSON(livr.Dictionary{"n": rule}, livr.Dictionary{"n": value}); got != want {
+				t.Errorf("%s: %s: got %s, want %s", rule, value, got, want)
+			}
 		}
 	}
 }
